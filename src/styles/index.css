@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --sahaya-navy: #0f2a4a;
+    --sahaya-navy-dark: #091c33;
+    --sahaya-teal: #0d9488;
+    --sahaya-teal-dark: #0f766e;
+    --sahaya-urgent: #dc2626;
+    --sahaya-success: #15803d;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    font-family: 'Inter', 'Noto Sans Kannada', 'Noto Sans Devanagari', system-ui, -apple-system, 'Segoe UI', Roboto, 'Nirmala UI', sans-serif;
+  }
+
+  body {
+    background-color: #f8fafc;
+    color: #0f172a;
+    overflow-x: hidden;
+  }
+
+  button:not(:disabled),
+  a[href],
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid #0d9488;
+    outline-offset: 2px;
+  }
+}
+
+/* Clean print styles for Summary Page */
+@media print {
+  @page {
+    margin: 14mm;
+    size: A4;
+  }
+
+  body {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    font-size: 11pt !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-break-inside-avoid {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-flat {
+    box-shadow: none !important;
+    border-color: #cbd5e1 !important;
+  }
+}
