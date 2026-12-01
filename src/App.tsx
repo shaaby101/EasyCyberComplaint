@@ -57,7 +57,12 @@ export const App: React.FC = () => {
   return (
     <ErrorBoundary>
       <AppProvider>
-        <BrowserRouter>
+        <BrowserRouter
+          future={{
+            v7_startTransition: true,
+            v7_relativeSplatPath: true,
+          }}
+        >
           <ScrollToTop />
           <div className="min-h-screen flex flex-col bg-slate-50">
             <Header />

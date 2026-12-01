@@ -2,9 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowRight,
   FileText,
   Info,
+  Loader2,
   Lock,
   Mic,
   MicOff,
@@ -13,9 +15,8 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { INCIDENTS } from '../data/incidents';
-import { parseVoiceIncident, VoiceIntakeResult } from '../utils/voiceIntakeParser';
-import { Language } from '../types';
+import { ApiError, submitVoiceIntake } from '../services/api';
+import { Language, VoiceIntakeApiResponse } from '../types';
 
 interface SpeechRecognitionAlternativeLike {
   transcript: string;
@@ -74,13 +75,16 @@ interface VoiceIncidentModalProps {
 }
 
 export const VoiceIncidentModal: React.FC<VoiceIncidentModalProps> = ({ open, onClose }) => {
-  const { language, applyVoiceIntake, t } = useApp();
+  const { language, incidents, answersByIncident, applyVoiceIntake, t } = useApp();
   const navigate = useNavigate();
 
   const [transcript, setTranscript] = useState('');
   const [isListening, setIsListening] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [micError, setMicError] = useState<string | null>(null);
-  const [parsedResult, setParsedResult] = useState<VoiceIntakeResult | null>(null);
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [extractionResult, setExtractionResult] = useState<VoiceIntakeApiResponse | null>(null);
+  const [replaceExisting, setReplaceExisting] = useState(false);
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const speechSupported = Boolean(getSpeechRecognitionCtor());
@@ -169,30 +173,82 @@ export const VoiceIncidentModal: React.FC<VoiceIncidentModalProps> = ({ open, on
     }
   };
 
+  const runBackendExtraction = async (inputText: string) => {
+    const trimmed = inputText.trim();
+    if (!trimmed) return;
+
+    setIsAnalyzing(true);
+    setApiError(null);
+    setExtractionResult(null);
+    setReplaceExisting(false);
+
+    try {
+      const result = await submitVoiceIntake({
+        transcript: trimmed,
+        language,
+      });
+      setExtractionResult(result);
+    } catch (err) {
+      const message =
+        err instanceof ApiError
+          ? err.message
+          : 'Unable to reach the voice extraction service. You can continue manually.';
+      setApiError(message);
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
   const handleSelectSample = (sampleKey: 'upi' | 'otp' | 'app' | 'threat') => {
     stopListening();
     setMicError(null);
+    setApiError(null);
     const sampleText = t(`voice.sampleTexts.${sampleKey}`);
     setTranscript(sampleText);
-    setParsedResult(parseVoiceIncident(sampleText));
+    setExtractionResult(null);
   };
 
   const handleAnalyze = () => {
     stopListening();
-    if (!transcript.trim()) return;
-    setParsedResult(parseVoiceIncident(transcript));
+    void runBackendExtraction(transcript);
   };
 
-  const handleNavigateWithDraft = (targetRoute: '/plan' | '/questions' | '/summary') => {
-    const result = parsedResult ?? parseVoiceIncident(transcript);
-    applyVoiceIntake(result.incidentId, result.answers);
+  const handleProceedToQuestions = () => {
+    if (!extractionResult?.incidentId) {
+      onClose();
+      navigate('/incident');
+      return;
+    }
+    applyVoiceIntake(extractionResult.incidentId, extractionResult.answers ?? {}, {
+      replaceExisting,
+    });
     onClose();
-    navigate(targetRoute);
+    navigate('/questions');
   };
 
-  const detectedIncidentMeta = parsedResult
-    ? INCIDENTS.find((item) => item.id === parsedResult.incidentId)
-    : null;
+  const handleContinueManually = () => {
+    stopListening();
+    onClose();
+    navigate('/incident');
+  };
+
+  const detectedIncidentMeta =
+    extractionResult?.incidentId
+      ? incidents.find((item) => item.id === extractionResult.incidentId)
+      : null;
+
+  const existingAnswersForDetected =
+    extractionResult?.incidentId ? answersByIncident[extractionResult.incidentId] ?? {} : {};
+  const hasExistingAnswers = Object.values(existingAnswersForDetected).some(
+    (v) => typeof v === 'string' && v.trim().length > 0
+  );
+
+  const prefilledCount = extractionResult
+    ? Object.keys(extractionResult.answers ?? {}).length
+    : 0;
+  const unansweredCount = extractionResult
+    ? (extractionResult.unansweredQuestions ?? []).length
+    : 0;
 
   return (
     <div
@@ -227,7 +283,7 @@ export const VoiceIncidentModal: React.FC<VoiceIncidentModalProps> = ({ open, on
         </div>
 
         <div className="p-5 sm:p-6 space-y-5 max-h-[82vh] overflow-y-auto">
-          {/* Demo Notice + Privacy Warning */}
+          {/* Privacy & Extraction Notice */}
           <div className="space-y-2.5">
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 flex items-start gap-2.5 text-xs sm:text-sm text-amber-950">
               <Info className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
@@ -245,11 +301,12 @@ export const VoiceIncidentModal: React.FC<VoiceIncidentModalProps> = ({ open, on
             <button
               type="button"
               onClick={handleToggleListening}
+              disabled={isAnalyzing}
               className={`relative h-20 w-20 sm:h-24 sm:w-24 rounded-full flex items-center justify-center transition-all shadow-md ${
                 isListening
                   ? 'bg-red-600 hover:bg-red-700 text-white ring-8 ring-red-200'
                   : 'bg-teal-600 hover:bg-teal-700 text-white ring-8 ring-teal-100'
-              }`}
+              } disabled:opacity-60`}
               aria-pressed={isListening}
               aria-label={isListening ? t('voice.listening') : t('voice.tapToSpeak')}
             >
@@ -288,7 +345,8 @@ export const VoiceIncidentModal: React.FC<VoiceIncidentModalProps> = ({ open, on
               value={transcript}
               onChange={(e) => {
                 setTranscript(e.target.value);
-                if (parsedResult) setParsedResult(null);
+                if (extractionResult) setExtractionResult(null);
+                if (apiError) setApiError(null);
               }}
               placeholder={t('voice.transcriptPlaceholder')}
               className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-600"
@@ -302,8 +360,9 @@ export const VoiceIncidentModal: React.FC<VoiceIncidentModalProps> = ({ open, on
                   <button
                     key={sampleKey}
                     type="button"
+                    disabled={isAnalyzing}
                     onClick={() => handleSelectSample(sampleKey)}
-                    className="text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-teal-50 hover:border-teal-300 text-slate-700 transition-colors"
+                    className="text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-teal-50 hover:border-teal-300 text-slate-700 transition-colors disabled:opacity-60"
                   >
                     {t(`voice.samples.${sampleKey}`)}
                   </button>
@@ -316,34 +375,96 @@ export const VoiceIncidentModal: React.FC<VoiceIncidentModalProps> = ({ open, on
           <div className="flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
+              disabled={isAnalyzing}
               onClick={() => {
                 stopListening();
                 setTranscript('');
-                setParsedResult(null);
+                setExtractionResult(null);
                 setMicError(null);
+                setApiError(null);
               }}
-              className="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold px-4 py-2.5 text-sm transition-colors"
+              className="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold px-4 py-2.5 text-sm transition-colors disabled:opacity-60"
             >
               {t('voice.clearBtn')}
             </button>
 
             <button
               type="button"
-              disabled={!transcript.trim()}
+              disabled={!transcript.trim() || isAnalyzing}
               onClick={handleAnalyze}
               className={`inline-flex items-center gap-2 rounded-xl font-semibold px-5 py-2.5 text-sm transition-colors ${
-                transcript.trim()
+                transcript.trim() && !isAnalyzing
                   ? 'bg-[#0F2A4A] hover:bg-[#163A63] text-white shadow-xs'
                   : 'bg-slate-200 text-slate-500 cursor-not-allowed'
               }`}
             >
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
-              <span>{t('voice.analyzeBtn')}</span>
+              {isAnalyzing ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  <span>{t('voice.analyzingBtn')}</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                  <span>{t('voice.analyzeBtn')}</span>
+                </>
+              )}
             </button>
           </div>
 
-          {/* Prepared Complaint Draft Preview */}
-          {parsedResult && detectedIncidentMeta && (
+          {/* Backend / Groq Error Fallback */}
+          {apiError && (
+            <div
+              role="alert"
+              className="rounded-2xl border border-red-200 bg-red-50 p-4 space-y-3 text-sm text-red-950"
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertCircle className="h-5 w-5 text-red-600 shrink-0 mt-0.5" aria-hidden="true" />
+                <p className="leading-relaxed">{apiError}</p>
+              </div>
+              <button
+                type="button"
+                onClick={handleContinueManually}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#0F2A4A] hover:bg-[#163A63] text-white font-semibold px-4 py-2.5 text-sm transition-colors"
+              >
+                <span>{t('voice.continueManuallyBtn')}</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
+          {/* Needs Manual Incident Selection */}
+          {extractionResult && (!extractionResult.incidentId || extractionResult.needsManualSelection) && (
+            <div className="rounded-2xl border-2 border-amber-300 bg-amber-50/70 p-4 sm:p-5 space-y-3">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="h-5 w-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+                <div className="space-y-1">
+                  <h3 className="text-base font-bold text-[#0F2A4A]">
+                    {t('voice.manualSelectionTitle')}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                    {t('voice.manualSelectionDesc')}
+                  </p>
+                  {extractionResult.draftSummary && (
+                    <p className="text-xs sm:text-sm text-slate-800 bg-white/80 rounded-lg border border-amber-200 p-2.5 mt-2">
+                      {extractionResult.draftSummary}
+                    </p>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleContinueManually}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#0F2A4A] hover:bg-[#163A63] text-white font-semibold px-4 py-2.5 text-sm transition-colors"
+              >
+                <span>{t('voice.continueManuallyBtn')}</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
+          {/* Extracted Draft Preview (navigates to Questionnaire for Review — never auto-submits) */}
+          {extractionResult && extractionResult.incidentId && detectedIncidentMeta && (
             <div className="rounded-2xl border-2 border-teal-300 bg-teal-50/40 p-4 sm:p-5 space-y-4">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2">
@@ -357,35 +478,57 @@ export const VoiceIncidentModal: React.FC<VoiceIncidentModalProps> = ({ open, on
                 </span>
               </div>
 
+              {extractionResult.draftSummary && (
+                <p className="text-xs sm:text-sm text-slate-800 bg-white rounded-xl border border-teal-200 p-3 leading-relaxed">
+                  {extractionResult.draftSummary}
+                </p>
+              )}
+
+              <div className="flex flex-wrap gap-2 text-xs font-semibold">
+                <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                  {t('voice.prefilledCount', { count: prefilledCount })}
+                </span>
+                <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                  {t('voice.unansweredCount', { count: unansweredCount })}
+                </span>
+              </div>
+
+              {(extractionResult.contradictionsDetected ||
+                (extractionResult.warnings && extractionResult.warnings.length > 0)) && (
+                <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 space-y-1">
+                  {extractionResult.warnings?.map((warning, idx) => (
+                    <p key={idx} className="flex items-start gap-1.5">
+                      <AlertTriangle className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>{warning}</span>
+                    </p>
+                  ))}
+                </div>
+              )}
+
               <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                {t('voice.officialSubmissionHint')}
+                {t('voice.reviewSummaryBanner')}
               </p>
+
+              {hasExistingAnswers && (
+                <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-3 text-xs sm:text-sm text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={replaceExisting}
+                    onChange={(e) => setReplaceExisting(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-600"
+                  />
+                  <span>{t('voice.replaceExistingLabel')}</span>
+                </label>
+              )}
 
               <div className="flex flex-col sm:flex-row flex-wrap gap-2.5">
                 <button
                   type="button"
-                  onClick={() => handleNavigateWithDraft('/plan')}
+                  onClick={handleProceedToQuestions}
                   className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-[#0F2A4A] hover:bg-[#163A63] text-white font-semibold px-4 py-3 text-sm transition-colors"
                 >
-                  <span>{t('voice.applyPlanBtn')}</span>
+                  <span>{t('voice.reviewAndCompleteBtn')}</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleNavigateWithDraft('/summary')}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold px-4 py-3 text-sm transition-colors"
-                >
-                  <FileText className="h-4 w-4" aria-hidden="true" />
-                  <span>{t('voice.openSummaryBtn')}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleNavigateWithDraft('/questions')}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-[#0F2A4A] font-semibold px-4 py-3 text-sm transition-colors"
-                >
-                  <span>{t('voice.reviewQuestionsBtn')}</span>
                 </button>
               </div>
             </div>

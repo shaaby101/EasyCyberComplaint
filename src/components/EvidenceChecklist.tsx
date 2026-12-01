@@ -5,10 +5,14 @@ import { useApp } from '../context/AppContext';
 import { ProgressBar } from './ProgressBar';
 
 export const EvidenceChecklist: React.FC = () => {
-  const { checklist, toggleChecklistItem, t } = useApp();
+  const { assessment, checklist, toggleChecklistItem, t } = useApp();
 
-  const totalCount = EVIDENCE_ITEMS.length;
-  const completedCount = EVIDENCE_ITEMS.filter((item) => Boolean(checklist[item.id])).length;
+  const items = assessment?.evidenceChecklist?.length
+    ? assessment.evidenceChecklist
+    : EVIDENCE_ITEMS;
+
+  const totalCount = items.length;
+  const completedCount = items.filter((item) => Boolean(checklist[item.id])).length;
   const remainingCount = totalCount - completedCount;
   const percent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
@@ -53,7 +57,7 @@ export const EvidenceChecklist: React.FC = () => {
       />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {EVIDENCE_ITEMS.map((item) => {
+        {items.map((item) => {
           const checked = Boolean(checklist[item.id]);
           const checkboxId = `evidence-${item.id}`;
           return (
@@ -79,10 +83,10 @@ export const EvidenceChecklist: React.FC = () => {
                     checked ? 'text-emerald-950' : 'text-[#0F2A4A]'
                   }`}
                 >
-                  {t(item.labelKey)}
+                  {item.label ?? t(item.labelKey)}
                 </span>
                 <span className="block mt-1 text-xs sm:text-sm text-slate-600 leading-relaxed">
-                  {t(item.hintKey)}
+                  {item.description ?? t(item.hintKey)}
                 </span>
               </span>
             </label>

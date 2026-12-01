@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertTriangle, ArrowLeft, ArrowRight, Lock } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, Loader2, Lock } from 'lucide-react';
 import { QuestionDefinition, QuestionnaireAnswers, ValidationErrors } from '../types';
 import { useApp } from '../context/AppContext';
 import { getRequiredProgress, validateQuestionnaire } from '../utils/validation';
@@ -9,14 +9,18 @@ import { QuestionField } from './QuestionField';
 interface QuestionnaireProps {
   questions: QuestionDefinition[];
   answers: QuestionnaireAnswers;
+  voicePrefilledKeys?: string[];
+  isSubmitting?: boolean;
   onAnswerChange: (questionId: string, value: string) => void;
   onBack: () => void;
-  onComplete: () => void;
+  onComplete: () => void | Promise<void>;
 }
 
 export const Questionnaire: React.FC<QuestionnaireProps> = ({
   questions,
   answers,
+  voicePrefilledKeys = [],
+  isSubmitting = false,
   onAnswerChange,
   onBack,
   onComplete,
@@ -26,6 +30,7 @@ export const Questionnaire: React.FC<QuestionnaireProps> = ({
   const [attemptedSubmit, setAttemptedSubmit] = useState(false);
 
   const progress = getRequiredProgress(questions, answers);
+  const prefilledSet = new Set(voicePrefilledKeys);
 
   const handleFieldChange = (questionId: string, value: string) => {
     onAnswerChange(questionId, value);
@@ -100,6 +105,7 @@ export const Questionnaire: React.FC<QuestionnaireProps> = ({
             index={idx}
             value={answers[question.id] ?? ''}
             errorKey={errors[question.id]}
+            isVoicePrefilled={prefilledSet.has(question.id)}
             onChange={handleFieldChange}
           />
         ))}
@@ -110,7 +116,8 @@ export const Questionnaire: React.FC<QuestionnaireProps> = ({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold px-5 py-3.5 text-sm sm:text-base transition-colors"
+          disabled={isSubmitting}
+          className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold px-5 py-3.5 text-sm sm:text-base transition-colors disabled:opacity-60"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>{t('common.back')}</span>
@@ -118,10 +125,20 @@ export const Questionnaire: React.FC<QuestionnaireProps> = ({
 
         <button
           type="submit"
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0F2A4A] hover:bg-[#163A63] text-white font-semibold px-6 py-3.5 text-sm sm:text-base shadow-sm transition-colors"
+          disabled={isSubmitting}
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0F2A4A] hover:bg-[#163A63] text-white font-semibold px-6 py-3.5 text-sm sm:text-base shadow-sm transition-colors disabled:opacity-75"
         >
-          <span>{t('questions.generatePlanBtn')}</span>
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          {isSubmitting ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              <span>{t('questions.assessingBtn')}</span>
+            </>
+          ) : (
+            <>
+              <span>{t('questions.generatePlanBtn')}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </>
+          )}
         </button>
       </div>
     </form>

@@ -11,8 +11,6 @@ import {
   RotateCcw,
   ShieldCheck,
 } from 'lucide-react';
-import { INCIDENTS } from '../data/incidents';
-import { QUESTIONS_BY_INCIDENT } from '../data/questions';
 import { EVIDENCE_ITEMS } from '../data/evidenceItems';
 import { useApp } from '../context/AppContext';
 import { SummaryCard } from '../components/SummaryCard';
@@ -20,19 +18,32 @@ import { ProgressBar } from '../components/ProgressBar';
 import { MissingIncidentFallback } from '../components/ErrorFallback';
 
 export const SummaryPage: React.FC = () => {
-  const { selectedIncident, answers, recommendations, checklist, resetSession, t } = useApp();
+  const {
+    incidents,
+    questionsByIncident,
+    selectedIncident,
+    answers,
+    assessment,
+    recommendations,
+    checklist,
+    resetSession,
+    t,
+  } = useApp();
   const navigate = useNavigate();
 
   if (!selectedIncident) {
     return <MissingIncidentFallback />;
   }
 
-  const incidentMeta = INCIDENTS.find((item) => item.id === selectedIncident);
-  const questions = QUESTIONS_BY_INCIDENT[selectedIncident] ?? [];
+  const incidentMeta = incidents.find((item) => item.id === selectedIncident);
+  const questions = questionsByIncident[selectedIncident] ?? [];
+  const evidenceItems = assessment?.evidenceChecklist?.length
+    ? assessment.evidenceChecklist
+    : EVIDENCE_ITEMS;
 
-  const totalEvidence = EVIDENCE_ITEMS.length;
-  const completedEvidence = EVIDENCE_ITEMS.filter((item) => Boolean(checklist[item.id]));
-  const pendingEvidence = EVIDENCE_ITEMS.filter((item) => !checklist[item.id]);
+  const totalEvidence = evidenceItems.length;
+  const completedEvidence = evidenceItems.filter((item) => Boolean(checklist[item.id]));
+  const pendingEvidence = evidenceItems.filter((item) => !checklist[item.id]);
   const evidencePercent =
     totalEvidence > 0 ? Math.round((completedEvidence.length / totalEvidence) * 100) : 0;
 
@@ -69,16 +80,19 @@ export const SummaryPage: React.FC = () => {
       ),
       '',
       `=== ${t('summary.recommendationsSection')} ===`,
+      ...(assessment?.prioritySummary
+        ? [assessment.prioritySummary.headline, assessment.prioritySummary.summary, '']
+        : []),
       ...recommendations.flatMap((rec) => [
-        `${t('plan.actionLabel', { number: rec.number })} [${t(`plan.priority.${rec.priority}`)}]: ${t(rec.titleKey)}`,
-        `  ${t(rec.descriptionKey)}`,
-        `  ${t('plan.whyItMatters')}: ${t(rec.whyItMattersKey)}`,
+        `${t('plan.actionLabel', { number: rec.number })} [${t(`plan.priority.${rec.priority}`)}]: ${rec.title ?? t(rec.titleKey)}`,
+        `  ${rec.description ?? t(rec.descriptionKey)}`,
+        `  ${t('plan.whyItMatters')}: ${rec.whyItMatters ?? t(rec.whyItMattersKey)}`,
       ]),
       '',
       `=== ${t('summary.evidenceSection')} (${evidencePercent}%) ===`,
       `${t('summary.collectedLabel')}: ${completedEvidence.length}/${totalEvidence}`,
-      ...EVIDENCE_ITEMS.map(
-        (item) => `[${checklist[item.id] ? 'x' : ' '}] ${t(item.labelKey)}`
+      ...evidenceItems.map(
+        (item) => `[${checklist[item.id] ? 'x' : ' '}] ${item.label ?? t(item.labelKey)}`
       ),
       '',
       `=== ${t('summary.emergencySection')} ===`,
@@ -198,44 +212,48 @@ export const SummaryPage: React.FC = () => {
         </dl>
       </SummaryCard>
 
-      {/* 3. Generated Demo Recommendations */}
+      {/* 3. Generated Response Plan */}
       <SummaryCard title={t('summary.recommendationsSection')}>
-        <div className="space-y-3.5">
-          {recommendations.map((rec) => (
-            <div
-              key={rec.id}
-              className={`rounded-xl border p-4 space-y-1.5 ${
-                rec.priority === 'URGENT'
-                  ? 'border-red-200 bg-red-50/40'
-                  : 'border-slate-200 bg-slate-50/50'
-              }`}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-bold text-sm sm:text-base text-[#0F2A4A]">
-                  {t('plan.actionLabel', { number: rec.number })}: {t(rec.titleKey)}
+        {recommendations.length === 0 ? (
+          <p className="text-sm text-slate-600">{t('plan.incompleteDesc')}</p>
+        ) : (
+          <div className="space-y-3.5">
+            {recommendations.map((rec) => (
+              <div
+                key={rec.id}
+                className={`rounded-xl border p-4 space-y-1.5 ${
+                  rec.priority === 'URGENT'
+                    ? 'border-red-200 bg-red-50/40'
+                    : 'border-slate-200 bg-slate-50/50'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-bold text-sm sm:text-base text-[#0F2A4A]">
+                    {t('plan.actionLabel', { number: rec.number })}: {rec.title ?? t(rec.titleKey)}
+                  </p>
+                  <span
+                    className={`text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full border ${
+                      rec.priority === 'URGENT'
+                        ? 'bg-red-100 text-red-800 border-red-200'
+                        : rec.priority === 'HIGH'
+                        ? 'bg-amber-50 text-amber-900 border-amber-200'
+                        : 'bg-teal-50 text-teal-900 border-teal-200'
+                    }`}
+                  >
+                    {t(`plan.priority.${rec.priority}`)}
+                  </span>
+                </div>
+                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                  {rec.description ?? t(rec.descriptionKey)}
                 </p>
-                <span
-                  className={`text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full border ${
-                    rec.priority === 'URGENT'
-                      ? 'bg-red-100 text-red-800 border-red-200'
-                      : rec.priority === 'HIGH'
-                      ? 'bg-amber-50 text-amber-900 border-amber-200'
-                      : 'bg-teal-50 text-teal-900 border-teal-200'
-                  }`}
-                >
-                  {t(`plan.priority.${rec.priority}`)}
-                </span>
+                <p className="text-xs text-slate-600">
+                  <span className="font-semibold text-[#0F2A4A]">{t('plan.whyItMatters')}: </span>
+                  {rec.whyItMatters ?? t(rec.whyItMattersKey)}
+                </p>
               </div>
-              <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                {t(rec.descriptionKey)}
-              </p>
-              <p className="text-xs text-slate-600">
-                <span className="font-semibold text-[#0F2A4A]">{t('plan.whyItMatters')}: </span>
-                {t(rec.whyItMattersKey)}
-              </p>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </SummaryCard>
 
       {/* 4. Evidence Checklist Status */}
@@ -270,7 +288,7 @@ export const SummaryPage: React.FC = () => {
                       className="flex items-start gap-2 text-sm text-emerald-950 font-medium"
                     >
                       <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                      <span>{t(item.labelKey)}</span>
+                      <span>{item.label ?? t(item.labelKey)}</span>
                     </li>
                   ))}
                 </ul>
@@ -291,7 +309,7 @@ export const SummaryPage: React.FC = () => {
                       className="flex items-start gap-2 text-sm text-slate-600"
                     >
                       <Circle className="h-4 w-4 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" />
-                      <span>{t(item.labelKey)}</span>
+                      <span>{item.label ?? t(item.labelKey)}</span>
                     </li>
                   ))}
                 </ul>

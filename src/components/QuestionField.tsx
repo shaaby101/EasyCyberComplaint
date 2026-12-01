@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Sparkles } from 'lucide-react';
 import { QuestionDefinition } from '../types';
 import { useApp } from '../context/AppContext';
 
@@ -8,6 +8,7 @@ interface QuestionFieldProps {
   index: number;
   value: string;
   errorKey?: string;
+  isVoicePrefilled?: boolean;
   onChange: (questionId: string, value: string) => void;
 }
 
@@ -16,6 +17,7 @@ export const QuestionField: React.FC<QuestionFieldProps> = ({
   index,
   value,
   errorKey,
+  isVoicePrefilled = false,
   onChange,
 }) => {
   const { t } = useApp();
@@ -26,7 +28,11 @@ export const QuestionField: React.FC<QuestionFieldProps> = ({
     <div
       id={`question-block-${question.id}`}
       className={`rounded-2xl border p-4 sm:p-6 bg-white transition-colors ${
-        hasError ? 'border-red-400 ring-1 ring-red-200' : 'border-slate-200'
+        hasError
+          ? 'border-red-400 ring-1 ring-red-200'
+          : isVoicePrefilled
+          ? 'border-teal-400 ring-1 ring-teal-100 bg-teal-50/15'
+          : 'border-slate-200'
       }`}
     >
       <div className="flex flex-wrap items-start justify-between gap-2 mb-3.5">
@@ -39,15 +45,23 @@ export const QuestionField: React.FC<QuestionFieldProps> = ({
           {t(question.labelKey)}
         </label>
 
-        <span
-          className={`inline-flex items-center text-xs font-semibold px-2.5 py-0.5 rounded-full shrink-0 ${
-            question.required
-              ? 'bg-slate-100 text-[#0F2A4A] border border-slate-200'
-              : 'bg-slate-50 text-slate-500 border border-slate-200'
-          }`}
-        >
-          {question.required ? `* ${t('common.required')}` : t('common.optional')}
-        </span>
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+          {isVoicePrefilled && (
+            <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200">
+              <Sparkles className="h-3 w-3 text-teal-600" aria-hidden="true" />
+              <span>{t('questions.voicePrefilledBadge')}</span>
+            </span>
+          )}
+          <span
+            className={`inline-flex items-center text-xs font-semibold px-2.5 py-0.5 rounded-full shrink-0 ${
+              question.required
+                ? 'bg-slate-100 text-[#0F2A4A] border border-slate-200'
+                : 'bg-slate-50 text-slate-500 border border-slate-200'
+            }`}
+          >
+            {question.required ? `* ${t('common.required')}` : t('common.optional')}
+          </span>
+        </div>
       </div>
 
       {question.helperKey && (

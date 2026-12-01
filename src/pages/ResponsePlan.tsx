@@ -1,7 +1,15 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, ArrowRight, Edit3, Info } from 'lucide-react';
-import { INCIDENTS } from '../data/incidents';
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Edit3,
+  Info,
+  Loader2,
+  RefreshCw,
+  ShieldAlert,
+} from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ActionCard } from '../components/ActionCard';
 import { EvidenceChecklist } from '../components/EvidenceChecklist';
@@ -9,14 +17,24 @@ import { EmergencyAlert } from '../components/EmergencyAlert';
 import { MissingIncidentFallback } from '../components/ErrorFallback';
 
 export const ResponsePlan: React.FC = () => {
-  const { selectedIncident, recommendations, t } = useApp();
+  const {
+    incidents,
+    selectedIncident,
+    assessment,
+    assessmentLoading,
+    assessmentError,
+    runAssessment,
+    recommendations,
+    t,
+  } = useApp();
   const navigate = useNavigate();
 
   if (!selectedIncident) {
     return <MissingIncidentFallback />;
   }
 
-  const incidentMeta = INCIDENTS.find((item) => item.id === selectedIncident);
+  const incidentMeta = incidents.find((item) => item.id === selectedIncident);
+  const prioritySummary = assessment?.prioritySummary;
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
@@ -63,18 +81,70 @@ export const ResponsePlan: React.FC = () => {
         </div>
       </div>
 
-      {/* Action Cards or Empty Fallback */}
-      {recommendations.length === 0 ? (
+      {/* Priority Summary from Backend Assessment */}
+      {prioritySummary && (
+        <div
+          className={`rounded-2xl border p-5 space-y-2 ${
+            prioritySummary.highestPriority === 'URGENT'
+              ? 'border-red-300 bg-red-50/70'
+              : 'border-amber-300 bg-amber-50/60'
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base sm:text-lg font-bold text-[#0F2A4A] flex items-center gap-2">
+              <ShieldAlert className="h-5 w-5 text-red-600 shrink-0" aria-hidden="true" />
+              <span>{prioritySummary.headline}</span>
+            </h2>
+            <span className="text-xs font-bold uppercase px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[#0F2A4A]">
+              {t(`plan.priority.${prioritySummary.highestPriority}`)}
+            </span>
+          </div>
+          <p className="text-sm text-slate-700 leading-relaxed">{prioritySummary.summary}</p>
+        </div>
+      )}
+
+      {/* Loading / Error / Empty / Action Cards */}
+      {assessmentLoading ? (
+        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-3">
+          <Loader2 className="h-8 w-8 text-teal-700 animate-spin mx-auto" aria-hidden="true" />
+          <p className="text-sm font-semibold text-[#0F2A4A]">{t('plan.loadingTitle')}</p>
+        </div>
+      ) : assessmentError ? (
+        <div
+          role="alert"
+          className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center space-y-4"
+        >
+          <AlertCircle className="h-8 w-8 text-red-600 mx-auto" aria-hidden="true" />
+          <p className="text-sm text-red-900 max-w-lg mx-auto">{assessmentError}</p>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => void runAssessment()}
+              className="inline-flex items-center gap-2 rounded-xl bg-red-700 hover:bg-red-800 text-white font-semibold px-4 py-2.5 text-sm"
+            >
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              <span>{t('plan.retryBtn')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/questions')}
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white text-[#0F2A4A] font-semibold px-4 py-2.5 text-sm"
+            >
+              <span>{t('plan.goToQuestionsBtn')}</span>
+            </button>
+          </div>
+        </div>
+      ) : !assessment || recommendations.length === 0 ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-4">
           <AlertCircle className="h-8 w-8 text-amber-600 mx-auto" aria-hidden="true" />
-          <h2 className="text-lg font-bold text-[#0F2A4A]">{t('plan.emptyTitle')}</h2>
-          <p className="text-sm text-slate-600 max-w-md mx-auto">{t('plan.emptyDesc')}</p>
+          <h2 className="text-lg font-bold text-[#0F2A4A]">{t('plan.incompleteTitle')}</h2>
+          <p className="text-sm text-slate-600 max-w-md mx-auto">{t('plan.incompleteDesc')}</p>
           <button
             type="button"
             onClick={() => navigate('/questions')}
             className="inline-flex items-center gap-2 rounded-xl bg-[#0F2A4A] text-white font-semibold px-5 py-3 text-sm"
           >
-            <span>{t('plan.editAnswers')}</span>
+            <span>{t('plan.goToQuestionsBtn')}</span>
           </button>
         </div>
       ) : (
@@ -86,7 +156,7 @@ export const ResponsePlan: React.FC = () => {
       )}
 
       {/* Interactive Evidence Checklist */}
-      <EvidenceChecklist />
+      {assessment && recommendations.length > 0 && <EvidenceChecklist />}
 
       {/* Bottom Navigation */}
       <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2">

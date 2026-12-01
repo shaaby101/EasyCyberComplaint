@@ -1,13 +1,12 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Info } from 'lucide-react';
-import { INCIDENTS } from '../data/incidents';
 import { useApp } from '../context/AppContext';
 import { IncidentCard } from '../components/IncidentCard';
 import { EmergencyAlert } from '../components/EmergencyAlert';
 
 export const IncidentSelection: React.FC = () => {
-  const { selectedIncident, selectIncident, t } = useApp();
+  const { incidents, selectedIncident, selectIncident, t } = useApp();
   const navigate = useNavigate();
 
   const handleContinue = () => {
@@ -32,7 +31,7 @@ export const IncidentSelection: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
-        {INCIDENTS.map((incident) => (
+        {incidents.map((incident) => (
           <IncidentCard
             key={incident.id}
             incident={incident}

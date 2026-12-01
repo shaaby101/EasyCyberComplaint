@@ -69,10 +69,10 @@ export const ActionCard: React.FC<ActionCardProps> = ({ action }) => {
 
         <div>
           <h3 className="text-lg sm:text-xl font-bold text-[#0F2A4A] leading-snug">
-            {t(action.titleKey)}
+            {action.title ?? t(action.titleKey)}
           </h3>
           <p className="mt-2 text-sm sm:text-base text-slate-700 leading-relaxed">
-            {t(action.descriptionKey)}
+            {action.description ?? t(action.descriptionKey)}
           </p>
         </div>
 
@@ -80,7 +80,7 @@ export const ActionCard: React.FC<ActionCardProps> = ({ action }) => {
           <Info className="h-4 w-4 text-teal-700 shrink-0 mt-0.5" aria-hidden="true" />
           <div className="text-xs sm:text-sm text-slate-700 leading-relaxed">
             <span className="font-semibold text-[#0F2A4A]">{t('plan.whyItMatters')}: </span>
-            <span>{t(action.whyItMattersKey)}</span>
+            <span>{action.whyItMatters ?? t(action.whyItMattersKey)}</span>
           </div>
         </div>
 
@@ -92,7 +92,7 @@ export const ActionCard: React.FC<ActionCardProps> = ({ action }) => {
                 className="inline-flex items-center gap-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold px-4 py-2.5 text-sm transition-colors shadow-xs"
               >
                 <PhoneCall className="h-4 w-4" aria-hidden="true" />
-                <span>{t(action.link.labelKey)}</span>
+                <span>{action.link.label ?? t(action.link.labelKey)}</span>
               </a>
             ) : (
               <a
@@ -101,7 +101,7 @@ export const ActionCard: React.FC<ActionCardProps> = ({ action }) => {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-xl border border-[#0F2A4A]/25 bg-slate-50 hover:bg-[#0F2A4A] hover:text-white text-[#0F2A4A] font-semibold px-4 py-2.5 text-sm transition-colors"
               >
-                <span>{t(action.link.labelKey)}</span>
+                <span>{action.link.label ?? t(action.link.labelKey)}</span>
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </a>
             )}

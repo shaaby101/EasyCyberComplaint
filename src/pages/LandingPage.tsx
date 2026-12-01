@@ -19,7 +19,6 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { INCIDENTS } from '../data/incidents';
 import { IncidentDefinition, IncidentId } from '../types';
 import { EmergencyAlert } from '../components/EmergencyAlert';
 import { VoiceIncidentModal } from '../components/VoiceIncidentModal';
@@ -38,7 +37,7 @@ function getCategoryIcon(iconName: IncidentDefinition['iconName']) {
 }
 
 export const LandingPage: React.FC = () => {
-  const { t, selectIncident } = useApp();
+  const { incidents, t, selectIncident } = useApp();
   const navigate = useNavigate();
   const [voiceModalOpen, setVoiceModalOpen] = useState(false);
 
@@ -198,7 +197,7 @@ export const LandingPage: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {INCIDENTS.map((incident) => (
+          {incidents.map((incident) => (
             <button
               key={incident.id}
               type="button"

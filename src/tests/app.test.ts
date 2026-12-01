@@ -7,6 +7,12 @@ import { TRANSLATIONS, translate } from '../i18n/translations';
 import { validateQuestionnaire, getRequiredProgress } from '../utils/validation';
 import { generateDemoRecommendations } from '../utils/recommendationEngine';
 import { parseVoiceIncident } from '../utils/voiceIntakeParser';
+import {
+  ApiError,
+  getApiBaseUrl,
+  submitAssessment,
+  submitVoiceIntake,
+} from '../services/api';
 import { IncidentId, Language } from '../types';
 
 function collectKeys(obj: Record<string, unknown>, prefix = ''): string[] {
@@ -159,5 +165,68 @@ describe('Voice intake parser', () => {
     const threatResult = parseVoiceIncident('Someone is blackmailing me on WhatsApp and demanding money');
     expect(threatResult.incidentId).toBe('online-threats');
     expect(threatResult.answers.demandingMoney).toBe('yes');
+  });
+});
+
+describe('Backend API client & offline fallback handling', () => {
+  it('resolves default API base URL cleanly', () => {
+    expect(getApiBaseUrl()).toBe('http://localhost:5000/api');
+  });
+
+  it('throws clear ApiError when backend is unavailable for assessment or voice intake', async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async () => {
+      throw new TypeError('Failed to fetch');
+    }) as typeof fetch;
+
+    try {
+      await expect(
+        submitAssessment({
+          incidentId: 'financial-fraud',
+          answers: { contactedBank: 'no' },
+          language: 'en',
+        })
+      ).rejects.toBeInstanceOf(ApiError);
+
+      await expect(
+        submitVoiceIntake({
+          transcript: 'Money was debited via UPI',
+          language: 'en',
+        })
+      ).rejects.toMatchObject({
+        code: 'BACKEND_UNAVAILABLE',
+      });
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
+  it('parses structured backend error responses accurately', async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      ({
+        ok: false,
+        status: 503,
+        json: async () => ({
+          success: false,
+          code: 'VOICE_PROVIDER_UNAVAILABLE',
+          error: 'AI voice extraction is temporarily unavailable.',
+        }),
+      }) as Response) as typeof fetch;
+
+    try {
+      await expect(
+        submitVoiceIntake({
+          transcript: 'Test transcript',
+          language: 'en',
+        })
+      ).rejects.toMatchObject({
+        status: 503,
+        code: 'VOICE_PROVIDER_UNAVAILABLE',
+        message: 'AI voice extraction is temporarily unavailable.',
+      });
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 });

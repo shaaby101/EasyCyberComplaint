@@ -29,6 +29,7 @@ export type QuestionnaireAnswers = Record<string, string>;
 
 export interface RecommendationLink {
   labelKey: string;
+  label?: string;
   url: string;
   isPhone?: boolean;
 }
@@ -54,6 +55,9 @@ export interface GeneratedAction {
   titleKey: string;
   descriptionKey: string;
   whyItMattersKey: string;
+  title?: string;
+  description?: string;
+  whyItMatters?: string;
   link?: RecommendationLink;
 }
 
@@ -69,6 +73,68 @@ export interface EvidenceItemDefinition {
   id: string;
   labelKey: string;
   hintKey: string;
+  label?: string;
+  description?: string;
+}
+
+export interface PrioritySummary {
+  highestPriority: PriorityLevel;
+  counts: Record<PriorityLevel, number>;
+  totalActions: number;
+  headline: string;
+  summary: string;
+}
+
+export interface OfficialResource {
+  id: string;
+  title: string;
+  description: string;
+  label: string;
+  url: string | null;
+  isPhone: boolean;
+  number?: string;
+}
+
+export interface AssessmentResponse {
+  success: boolean;
+  incidentId: IncidentId;
+  language: Language;
+  prioritySummary: PrioritySummary;
+  actions: GeneratedAction[];
+  evidenceChecklist: EvidenceItemDefinition[];
+  officialResources: OfficialResource[];
+}
+
+export interface VoiceIntakeApiResponse {
+  success: boolean;
+  incidentId: IncidentId | null;
+  answers: QuestionnaireAnswers;
+  unansweredQuestions: string[];
+  draftSummary: string;
+  requiresReview: boolean;
+  needsManualSelection?: boolean;
+  confidence?: 'high' | 'medium' | 'low';
+  contradictionsDetected?: boolean;
+  warnings?: string[];
+}
+
+export interface BackendLanguageItem {
+  code: Language;
+  name: string;
+  nativeLabel: string;
+  speechLocale: string;
+}
+
+export interface LanguagesApiResponse {
+  success: boolean;
+  languages: BackendLanguageItem[];
+}
+
+export interface IncidentsApiResponse {
+  success: boolean;
+  language: Language;
+  incidents: IncidentDefinition[];
+  questionsByIncident: Record<IncidentId, QuestionDefinition[]>;
 }
 
 export type ChecklistState = Record<string, boolean>;

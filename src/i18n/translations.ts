@@ -125,9 +125,13 @@ const en = {
   questions: {
     pageTitle: 'Tell us a little about what happened',
     pageSubtitle:
-      'Answer these short questions so we can tailor the illustrative action steps for your situation.',
+      'Answer these short questions so we can tailor the action steps for your situation.',
     generatePlanBtn: 'View Response Plan',
+    assessingBtn: 'Generating Plan...',
     validationBanner: 'Please complete the highlighted required questions before continuing.',
+    voicePrefilledBadge: 'Voice pre-filled — please verify',
+    backendErrorTitle: 'Unable to reach assessment server',
+    retryBtn: 'Retry Assessment',
     common: {
       selectPlaceholder: 'Select an option...',
     },
@@ -307,6 +311,12 @@ const en = {
     },
     emptyTitle: 'No recommendations could be generated',
     emptyDesc: 'Please select an incident and answer the questionnaire to view tailored steps.',
+    loadingTitle: 'Generating your response plan...',
+    incompleteTitle: 'Complete the questionnaire first',
+    incompleteDesc:
+      'Please review and submit your questionnaire answers so SAHAYA can generate your tailored response plan.',
+    goToQuestionsBtn: 'Go to Questionnaire',
+    retryBtn: 'Retry Assessment',
   },
   recommendations: {
     links: {
@@ -518,7 +528,7 @@ const en = {
     modalSubtitle:
       'Speak naturally about what happened. SAHAYA will locally identify the incident type and prepare a draft complaint summary and action plan.',
     demoNotice:
-      'Voice analysis runs locally in your browser. SAHAYA prepares a complaint draft and guidance only and does not file an official complaint on your behalf.',
+      'Confirmed descriptions are sent to SAHAYA’s extraction API without permanent storage. SAHAYA prepares draft answers and guidance only and never files complaints automatically.',
     privacyWarning:
       'Please do NOT speak or type passwords, OTPs, PINs, or full bank account/card numbers.',
     tapToSpeak: 'Tap to Speak',
@@ -543,10 +553,21 @@ const en = {
       app: 'I installed an unknown APK app from a WhatsApp link and granted screen-sharing permission. Now my phone is freezing.',
       threat: 'Someone is sending threatening messages on WhatsApp and demanding money right now.',
     },
-    analyzeBtn: 'Prepare Draft & Action Plan',
+    analyzeBtn: 'Extract Details & Prefill Questions',
+    analyzingBtn: 'Analyzing Description...',
     clearBtn: 'Clear',
-    draftCardTitle: 'Prepared Complaint Draft Preview',
+    continueManuallyBtn: 'Continue Manually',
+    draftCardTitle: 'Extracted Incident Summary & Draft Answers',
     detectedCategoryLabel: 'Detected Category',
+    manualSelectionTitle: 'Please choose the incident category manually',
+    manualSelectionDesc:
+      'We could not determine the incident category with high confidence from your description. Please choose the category manually.',
+    reviewSummaryBanner:
+      'Please review every pre-filled answer in the questionnaire. Unmentioned questions remain unanswered.',
+    prefilledCount: '{{count}} pre-filled',
+    unansweredCount: '{{count}} remaining to answer',
+    replaceExistingLabel: 'Replace my existing questionnaire answers with these extracted answers',
+    reviewAndCompleteBtn: 'Review & Complete Questionnaire',
     officialSubmissionHint:
       'Ready to file officially? Use this prepared summary when calling 1930 or submitting on cybercrime.gov.in.',
     applyPlanBtn: 'Open Tailored Response Plan',
@@ -682,9 +703,13 @@ const kn: TranslationDict = {
   questions: {
     pageTitle: 'ಏನಾಯಿತು ಎಂಬುದರ ಕುರಿತು ಸ್ವಲ್ಪ ಮಾಹಿತಿ ನೀಡಿ',
     pageSubtitle:
-      'ನಿಮ್ಮ ಪರಿಸ್ಥಿತಿಗೆ ತಕ್ಕ ಉದಾಹರಣಾತ್ಮಕ ಪ್ರತಿಕ್ರಿಯಾ ಹಂತಗಳನ್ನು ತೋರಿಸಲು ಈ ಕಿರು ಪ್ರಶ್ನೆಗಳಿಗೆ ಉತ್ತರಿಸಿ.',
+      'ನಿಮ್ಮ ಪರಿಸ್ಥಿತಿಗೆ ತಕ್ಕ ಪ್ರತಿಕ್ರಿಯಾ ಹಂತಗಳನ್ನು ತೋರಿಸಲು ಈ ಕಿರು ಪ್ರಶ್ನೆಗಳಿಗೆ ಉತ್ತರಿಸಿ.',
     generatePlanBtn: 'ಪ್ರತಿಕ್ರಿಯಾ ಯೋಜನೆ ನೋಡಿ',
+    assessingBtn: 'ಯೋಜನೆ ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ...',
     validationBanner: 'ಮುಂದುವರಿಸುವ ಮೊದಲು ದಯವಿಟ್ಟು ಗುರುತಿಸಲಾದ ಅಗತ್ಯ ಪ್ರಶ್ನೆಗಳನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ.',
+    voicePrefilledBadge: 'ಧ್ವನಿಯಿಂದ ತುಂಬಲಾಗಿದೆ — ದಯವಿಟ್ಟು ಪರಿಶೀಲಿಸಿ',
+    backendErrorTitle: 'ಮೌಲ್ಯಮಾಪನ ಸರ್ವರ್‌ಗೆ ಸಂಪರ್ಕಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ',
+    retryBtn: 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
     common: {
       selectPlaceholder: 'ಒಂದು ಆಯ್ಕೆಯನ್ನು ಆರಿಸಿ...',
     },
@@ -864,6 +889,12 @@ const kn: TranslationDict = {
     },
     emptyTitle: 'ಯಾವುದೇ ಶಿಫಾರಸುಗಳನ್ನು ತೋರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ',
     emptyDesc: 'ಸೂಕ್ತ ಹಂತಗಳನ್ನು ನೋಡಲು ದಯವಿಟ್ಟು ಘಟನೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ ಮತ್ತು ಪ್ರಶ್ನಾವಳಿಯನ್ನು ಭರ್ತಿ ಮಾಡಿ.',
+    loadingTitle: 'ನಿಮ್ಮ ಪ್ರತಿಕ್ರಿಯಾ ಯೋಜನೆಯನ್ನು ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ...',
+    incompleteTitle: 'ಮೊದಲು ಪ್ರಶ್ನಾವಳಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ',
+    incompleteDesc:
+      'ನಿಮ್ಮ ಪರಿಸ್ಥಿತಿಗೆ ತಕ್ಕ ಪ್ರತಿಕ್ರಿಯಾ ಯೋಜನೆಯನ್ನು ಪಡೆಯಲು ದಯವಿಟ್ಟು ಪ್ರಶ್ನಾವಳಿಯನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಸಲ್ಲಿಸಿ.',
+    goToQuestionsBtn: 'ಪ್ರಶ್ನಾವಳಿಗೆ ಹೋಗಿ',
+    retryBtn: 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
   },
   recommendations: {
     links: {
@@ -1074,7 +1105,7 @@ const kn: TranslationDict = {
     modalSubtitle:
       'ಏನಾಯಿತು ಎಂಬುದನ್ನು ಸಹಜವಾಗಿ ಹೇಳಿ. SAHAYA ಸ್ಥಳೀಯವಾಗಿ ಘಟನೆಯ ವರ್ಗವನ್ನು ಗುರುತಿಸಿ ದೂರು ಕರಡು ಮತ್ತು ಕ್ರಮಗಳ ಯೋಜನೆಯನ್ನು ಸಿದ್ಧಪಡಿಸುತ್ತದೆ.',
     demoNotice:
-      'ಧ್ವನಿ ವಿಶ್ಲೇಷಣೆಯು ನಿಮ್ಮ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಸ್ಥಳೀಯವಾಗಿ ನಡೆಯುತ್ತದೆ. SAHAYA ದೂರು ಕರಡು ಮತ್ತು ಮಾರ್ಗದರ್ಶನವನ್ನು ಮಾತ್ರ ಸಿದ್ಧಪಡಿಸುತ್ತದೆ; ಅಧಿಕೃತ ದೂರನ್ನು ದಾಖಲಿಸುವುದಿಲ್ಲ.',
+      'ದೃಢಪಡಿಸಿದ ವಿವರಣೆಯನ್ನು ಶಾಶ್ವತವಾಗಿ ಉಳಿಸದೆ SAHAYA API ಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. SAHAYA ಕೇವಲ ಕರಡು ಉತ್ತರಗಳು ಮತ್ತು ಮಾರ್ಗದರ್ಶನವನ್ನು ಸಿದ್ಧಪಡಿಸುತ್ತದೆ; ಸ್ವಯಂಚಾಲಿತವಾಗಿ ದೂರು ದಾಖಲಿಸುವುದಿಲ್ಲ.',
     privacyWarning:
       'ದಯವಿಟ್ಟು ಪಾಸ್‌ವರ್ಡ್‌ಗಳು, OTP, PIN ಅಥವಾ ಸಂಪೂರ್ಣ ಬ್ಯಾಂಕ್ ಖಾತೆ/ಕಾರ್ಡ್ ಸಂಖ್ಯೆಗಳನ್ನು ಹೇಳಬೇಡಿ ಅಥವಾ ಟೈಪ್ ಮಾಡಬೇಡಿ.',
     tapToSpeak: 'ಮಾತನಾಡಲು ಒತ್ತಿರಿ',
@@ -1099,10 +1130,21 @@ const kn: TranslationDict = {
       app: 'WhatsApp ಲಿಂಕ್‌ನಿಂದ ಅಪರಿಚಿತ APK ಆ್ಯಪ್ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ ಸ್ಕ್ರೀನ್-ಶೇರಿಂಗ್ ಅನುಮತಿ ನೀಡಿದ್ದೇನೆ. ಈಗ ಫೋನ್ ಹ್ಯಾಂಗ್ ಆಗುತ್ತಿದೆ.',
       threat: 'ಯಾರೋ WhatsApp ನಲ್ಲಿ ಬೆದರಿಕೆ ಸಂದೇಶಗಳನ್ನು ಕಳುಹಿಸಿ ಹಣಕ್ಕಾಗಿ ಒತ್ತಾಯಿಸುತ್ತಿದ್ದಾರೆ.',
     },
-    analyzeBtn: 'ಕರಡು ಮತ್ತು ಯೋಜನೆ ಸಿದ್ಧಪಡಿಸಿ',
+    analyzeBtn: 'ವಿವರಗಳನ್ನು ಪತ್ತೆಮಾಡಿ ಮತ್ತು ಪ್ರಶ್ನೆಗಳನ್ನು ತುಂಬಿ',
+    analyzingBtn: 'AI ಮೂಲಕ ವಿಶ್ಲೇಷಿಸಲಾಗುತ್ತಿದೆ...',
     clearBtn: 'ತೆರವುಗೊಳಿಸಿ',
-    draftCardTitle: 'ಸಿದ್ಧಪಡಿಸಿದ ದೂರು ಕರಡು ಮುನ್ನೋಟ',
+    continueManuallyBtn: 'ಕೈಯಾರೆ ಮುಂದುವರಿಸಿ',
+    draftCardTitle: 'ಪತ್ತೆಮಾಡಿದ ಘಟನೆ ಸಾರಾಂಶ ಮತ್ತು ಕರಡು ಉತ್ತರಗಳು',
     detectedCategoryLabel: 'ಗುರುತಿಸಲಾದ ವರ್ಗ',
+    manualSelectionTitle: 'ದಯವಿಟ್ಟು ಘಟನೆಯ ವರ್ಗವನ್ನು ಕೈಯಾರೆ ಆಯ್ಕೆಮಾಡಿ',
+    manualSelectionDesc:
+      'ನಿಮ್ಮ ವಿವರಣೆಯಿಂದ ನಿಖರವಾದ ಘಟನೆ ವರ್ಗವನ್ನು ಖಚಿತವಾಗಿ ಗುರುತಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಸೂಕ್ತ ವರ್ಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
+    reviewSummaryBanner:
+      'ಮುಂದುವರಿಸುವ ಮೊದಲು ಪ್ರಶ್ನಾವಳಿಯಲ್ಲಿ ತುಂಬಲಾದ ಪ್ರತಿಯೊಂದು ಉತ್ತರವನ್ನು ಪರಿಶೀಲಿಸಿ. ಉಲ್ಲೇಖಿಸದ ಪ್ರಶ್ನೆಗಳು ಖಾಲಿ ಇರುತ್ತವೆ.',
+    prefilledCount: '{{count}} ತುಂಬಲಾಗಿದೆ',
+    unansweredCount: '{{count}} ಉತ್ತರಿಸಲು ಬಾಕಿ ಇದೆ',
+    replaceExistingLabel: 'ನನ್ನ ಪ್ರಸ್ತುತ ಪ್ರಶ್ನಾವಳಿ ಉತ್ತರಗಳನ್ನು ಈ ಧ್ವನಿ-ಆಧಾರಿತ ಉತ್ತರಗಳಿಂದ ಬದಲಾಯಿಸಿ',
+    reviewAndCompleteBtn: 'ಪ್ರಶ್ನಾವಳಿ ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಪೂರ್ಣಗೊಳಿಸಿ',
     officialSubmissionHint:
       'ಅಧಿಕೃತವಾಗಿ ದೂರು ನೀಡಲು ಸಿದ್ಧರಿದ್ದೀರಾ? 1930 ಗೆ ಕರೆ ಮಾಡುವಾಗ ಅಥವಾ cybercrime.gov.in ನಲ್ಲಿ ಸಲ್ಲಿಸುವಾಗ ಈ ಸಾರಾಂಶವನ್ನು ಬಳಸಿ.',
     applyPlanBtn: 'ಪ್ರತಿಕ್ರಿಯಾ ಯೋಜನೆ ತೆರೆಯಿರಿ',
@@ -1236,9 +1278,13 @@ const hi: TranslationDict = {
   questions: {
     pageTitle: 'हमें बताएं कि क्या हुआ',
     pageSubtitle:
-      'अपनी स्थिति के अनुसार उदाहरण कार्य योजना देखने के लिए इन संक्षिप्त प्रश्नों के उत्तर दें।',
+      'अपनी स्थिति के अनुसार कार्य योजना देखने के लिए इन संक्षिप्त प्रश्नों के उत्तर दें।',
     generatePlanBtn: 'कार्य योजना देखें',
+    assessingBtn: 'कार्य योजना बन रही है...',
     validationBanner: 'आगे बढ़ने से पहले कृपया चिह्नित आवश्यक प्रश्नों को पूरा करें।',
+    voicePrefilledBadge: 'वॉइस से भरा गया — कृपया जांचें',
+    backendErrorTitle: 'मूल्यांकन सर्वर से संपर्क नहीं हो सका',
+    retryBtn: 'पुनः प्रयास करें',
     common: {
       selectPlaceholder: 'एक विकल्प चुनें...',
     },
@@ -1418,6 +1464,12 @@ const hi: TranslationDict = {
     },
     emptyTitle: 'कोई सुझाव तैयार नहीं हो सका',
     emptyDesc: 'सही कदम देखने के लिए कृपया कोई घटना चुनें और प्रश्नावली भरें।',
+    loadingTitle: 'आपकी कार्य योजना तैयार हो रही है...',
+    incompleteTitle: 'पहले प्रश्नावली पूरी करें',
+    incompleteDesc:
+      'आपकी स्थिति के अनुसार कार्य योजना तैयार करने के लिए कृपया प्रश्नावली की समीक्षा करके सबमिट करें।',
+    goToQuestionsBtn: 'प्रश्नावली पर जाएं',
+    retryBtn: 'पुनः प्रयास करें',
   },
   recommendations: {
     links: {
@@ -1628,7 +1680,7 @@ const hi: TranslationDict = {
     modalSubtitle:
       'सहजता से बोलें कि क्या हुआ। SAHAYA स्थानीय रूप से घटना की श्रेणी पहचानकर शिकायत का मसौदा और कार्य योजना तैयार करेगा।',
     demoNotice:
-      'वॉइस विश्लेषण आपके ब्राउज़र में स्थानीय रूप से चलता है। SAHAYA केवल शिकायत का मसौदा और मार्गदर्शन तैयार करता है; यह आपकी ओर से आधिकारिक शिकायत दर्ज नहीं करता।',
+      'पुष्ट किया गया विवरण स्थायी रूप से सहेजे बिना SAHAYA API को भेजा जाता है। SAHAYA केवल मसौदा उत्तर और मार्गदर्शन तैयार करता है; यह अपने आप शिकायत दर्ज नहीं करता।',
     privacyWarning:
       'कृपया पासवर्ड, OTP, PIN या पूरा बैंक खाता/कार्ड नंबर न बोलें और न लिखें।',
     tapToSpeak: 'बोलने के लिए टैप करें',
@@ -1653,10 +1705,21 @@ const hi: TranslationDict = {
       app: 'मैंने WhatsApp लिंक से एक अनजान APK ऐप इंस्टॉल किया और स्क्रीन-शेयरिंग अनुमति दे दी। अब मेरा फोन अटक रहा है।',
       threat: 'कोई WhatsApp पर धमकी भरे संदेश भेज रहा है और तुरंत पैसे की मांग कर रहा है।',
     },
-    analyzeBtn: 'मसौदा और कार्य योजना तैयार करें',
+    analyzeBtn: 'विवरण निकालें और प्रश्न भरें',
+    analyzingBtn: 'AI द्वारा विश्लेषण हो रहा है...',
     clearBtn: 'साफ़ करें',
-    draftCardTitle: 'तैयार शिकायत मसौदा पूर्वावलोकन',
+    continueManuallyBtn: 'मैन्युअल रूप से आगे बढ़ें',
+    draftCardTitle: 'निकाला गया घटना सारांश और मसौदा उत्तर',
     detectedCategoryLabel: 'पहचानी गई श्रेणी',
+    manualSelectionTitle: 'कृपया घटना श्रेणी मैन्युअल रूप से चुनें',
+    manualSelectionDesc:
+      'आपके विवरण से घटना की श्रेणी निश्चित रूप से नहीं पहचानी जा सकी। कृपया सबसे उपयुक्त श्रेणी चुनें।',
+    reviewSummaryBanner:
+      'आगे बढ़ने से पहले प्रश्नावली में भरे गए प्रत्येक उत्तर की समीक्षा करें। अनकहे प्रश्न खाली रहेंगे।',
+    prefilledCount: '{{count}} भरे गए',
+    unansweredCount: '{{count}} उत्तर शेष',
+    replaceExistingLabel: 'मेरे मौजूदा प्रश्नावली उत्तरों को इन वॉइस उत्तरों से बदलें',
+    reviewAndCompleteBtn: 'प्रश्नावली की समीक्षा करें और पूरा करें',
     officialSubmissionHint:
       'आधिकारिक शिकायत दर्ज करने के लिए तैयार हैं? 1930 पर कॉल करते समय या cybercrime.gov.in पर इस सारांश का उपयोग करें।',
     applyPlanBtn: 'कार्य योजना खोलें',
