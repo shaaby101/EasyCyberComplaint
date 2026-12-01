@@ -16,6 +16,7 @@ import { useApp } from '../context/AppContext';
 import { SummaryCard } from '../components/SummaryCard';
 import { ProgressBar } from '../components/ProgressBar';
 import { MissingIncidentFallback } from '../components/ErrorFallback';
+import { buildVictimEvidenceReportLines } from '../utils/victimEvidenceReport';
 
 export const SummaryPage: React.FC = () => {
   const {
@@ -23,6 +24,8 @@ export const SummaryPage: React.FC = () => {
     questionsByIncident,
     selectedIncident,
     answers,
+    incidentNarrative,
+    uploadedEvidence,
     assessment,
     recommendations,
     checklist,
@@ -73,6 +76,16 @@ export const SummaryPage: React.FC = () => {
       `=== ${t('summary.incidentSection')} ===`,
       incidentMeta ? t(incidentMeta.titleKey) : selectedIncident,
       incidentMeta ? t(incidentMeta.shortDescKey) : '',
+      '',
+      ...buildVictimEvidenceReportLines(incidentNarrative, uploadedEvidence, {
+        victimStatementSection: t('summary.victimStatementSection'),
+        noVictimStatement: t('summary.noVictimStatement'),
+        uploadedEvidenceSection: t('summary.uploadedEvidenceSection'),
+        noUploadedEvidence: t('summary.noUploadedEvidence'),
+        unknownFileType: t('evidence.unknownFileType'),
+        bytesLabel: t('evidence.bytesLabel'),
+        uploadPrivacyNote: t('evidence.uploadPrivacyNote'),
+      }),
       '',
       `=== ${t('summary.answersSection')} ===`,
       ...questions.map(
@@ -196,7 +209,15 @@ export const SummaryPage: React.FC = () => {
         )}
       </SummaryCard>
 
-      {/* 2. Questionnaire Answers */}
+      {/* 2. Victim Statement */}
+      <SummaryCard title={t('summary.victimStatementSection')}>
+        <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-800">
+          {incidentNarrative.trim() || t('summary.noVictimStatement')}
+        </p>
+        <p className="text-xs text-slate-500">{t('summary.victimStatementNote')}</p>
+      </SummaryCard>
+
+      {/* 3. Questionnaire Answers */}
       <SummaryCard title={t('summary.answersSection')}>
         <dl className="divide-y divide-slate-100">
           {questions.map((q, idx) => (
@@ -212,7 +233,7 @@ export const SummaryPage: React.FC = () => {
         </dl>
       </SummaryCard>
 
-      {/* 3. Generated Response Plan */}
+      {/* 4. Generated Response Plan */}
       <SummaryCard title={t('summary.recommendationsSection')}>
         {recommendations.length === 0 ? (
           <p className="text-sm text-slate-600">{t('plan.incompleteDesc')}</p>
@@ -256,7 +277,7 @@ export const SummaryPage: React.FC = () => {
         )}
       </SummaryCard>
 
-      {/* 4. Evidence Checklist Status */}
+      {/* 5. Evidence Checklist Status */}
       <SummaryCard
         title={t('summary.evidenceSection')}
         badge={
@@ -316,10 +337,35 @@ export const SummaryPage: React.FC = () => {
               )}
             </div>
           </div>
+
+          <div className="space-y-2 border-t border-slate-100 pt-4">
+            <h3 className="text-sm font-bold text-[#0F2A4A]">
+              {t('summary.uploadedEvidenceSection')} ({uploadedEvidence.length})
+            </h3>
+            {uploadedEvidence.length === 0 ? (
+              <p className="text-sm text-slate-500">{t('summary.noUploadedEvidence')}</p>
+            ) : (
+              <ul className="space-y-1.5">
+                {uploadedEvidence.map((file, index) => (
+                  <li
+                    key={`${file.name}-${file.size}-${file.lastModified}-${index}`}
+                    className="break-all text-sm text-slate-700"
+                  >
+                    {file.name}
+                    <span className="ml-2 text-xs text-slate-500">
+                      ({file.type || t('evidence.unknownFileType')}, {file.size}{' '}
+                      {t('evidence.bytesLabel')})
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="text-xs text-slate-500">{t('evidence.uploadPrivacyNote')}</p>
+          </div>
         </div>
       </SummaryCard>
 
-      {/* 5. Emergency Contacts & Official Resources */}
+      {/* 6. Emergency Contacts & Official Resources */}
       <SummaryCard title={t('summary.emergencySection')}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-sm">
           <div className="rounded-xl border border-red-200 bg-red-50/70 p-3.5">

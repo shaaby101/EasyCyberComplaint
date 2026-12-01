@@ -139,6 +139,13 @@ export interface IncidentsApiResponse {
 
 export type ChecklistState = Record<string, boolean>;
 
+export interface UploadedEvidenceFile {
+  name: string;
+  type: string;
+  size: number;
+  lastModified: number;
+}
+
 export interface ValidationErrors {
   [questionId: string]: string;
 }

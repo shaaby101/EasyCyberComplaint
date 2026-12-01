@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
@@ -75,7 +75,15 @@ interface VoiceIncidentModalProps {
 }
 
 export const VoiceIncidentModal: React.FC<VoiceIncidentModalProps> = ({ open, onClose }) => {
-  const { language, incidents, answersByIncident, applyVoiceIntake, t } = useApp();
+  const {
+    language,
+    incidents,
+    answersByIncident,
+    applyVoiceIntake,
+    incidentNarrative,
+    setIncidentNarrative,
+    t,
+  } = useApp();
   const navigate = useNavigate();
 
   const [transcript, setTranscript] = useState('');
@@ -88,6 +96,13 @@ export const VoiceIncidentModal: React.FC<VoiceIncidentModalProps> = ({ open, on
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const speechSupported = Boolean(getSpeechRecognitionCtor());
+
+  const handleClose = useCallback(() => {
+    if (transcript.trim()) {
+      setIncidentNarrative(transcript.trim());
+    }
+    onClose();
+  }, [onClose, setIncidentNarrative, transcript]);
 
   useEffect(() => {
     if (!open) {
@@ -103,14 +118,20 @@ export const VoiceIncidentModal: React.FC<VoiceIncidentModalProps> = ({ open, on
   }, [open]);
 
   useEffect(() => {
+    if (open) {
+      setTranscript(incidentNarrative);
+    }
+  }, [open, incidentNarrative]);
+
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && open) {
-        onClose();
+        handleClose();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  }, [open, handleClose]);
 
   if (!open) return null;
 
@@ -215,20 +236,20 @@ export const VoiceIncidentModal: React.FC<VoiceIncidentModalProps> = ({ open, on
 
   const handleProceedToQuestions = () => {
     if (!extractionResult?.incidentId) {
-      onClose();
+      handleClose();
       navigate('/incident');
       return;
     }
     applyVoiceIntake(extractionResult.incidentId, extractionResult.answers ?? {}, {
       replaceExisting,
     });
-    onClose();
+    handleClose();
     navigate('/questions');
   };
 
   const handleContinueManually = () => {
     stopListening();
-    onClose();
+    handleClose();
     navigate('/incident');
   };
 
@@ -274,7 +295,7 @@ export const VoiceIncidentModal: React.FC<VoiceIncidentModalProps> = ({ open, on
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="Close"
             className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors shrink-0"
           >
@@ -379,6 +400,7 @@ export const VoiceIncidentModal: React.FC<VoiceIncidentModalProps> = ({ open, on
               onClick={() => {
                 stopListening();
                 setTranscript('');
+                setIncidentNarrative('');
                 setExtractionResult(null);
                 setMicError(null);
                 setApiError(null);

@@ -7,6 +7,7 @@ import { TRANSLATIONS, translate } from '../i18n/translations';
 import { validateQuestionnaire, getRequiredProgress } from '../utils/validation';
 import { generateDemoRecommendations } from '../utils/recommendationEngine';
 import { parseVoiceIncident } from '../utils/voiceIntakeParser';
+import { buildVictimEvidenceReportLines } from '../utils/victimEvidenceReport';
 import {
   ApiError,
   getApiBaseUrl,
@@ -165,6 +166,51 @@ describe('Voice intake parser', () => {
     const threatResult = parseVoiceIncident('Someone is blackmailing me on WhatsApp and demanding money');
     expect(threatResult.incidentId).toBe('online-threats');
     expect(threatResult.answers.demandingMoney).toBe('yes');
+  });
+});
+
+describe('Victim and evidence report sections', () => {
+  const labels = {
+    victimStatementSection: 'Victim statement',
+    noVictimStatement: 'No statement provided',
+    uploadedEvidenceSection: 'Selected evidence',
+    noUploadedEvidence: 'No files selected',
+    unknownFileType: 'Unknown type',
+    bytesLabel: 'bytes',
+    uploadPrivacyNote: 'File contents are not included.',
+  };
+
+  it('includes the victim statement and selected evidence details in the report', () => {
+    const lines = buildVictimEvidenceReportLines(
+      ' Someone called about my bank. ',
+      [
+        {
+          name: 'chat.png',
+          type: 'image/png',
+          size: 2048,
+          lastModified: 1,
+        },
+      ],
+      labels
+    );
+
+    expect(lines).toContain('=== Victim statement ===');
+    expect(lines).toContain('Someone called about my bank.');
+    expect(lines).toContain('=== Selected evidence ===');
+    expect(lines).toContain('chat.png (image/png, 2048 bytes)');
+  });
+
+  it('uses safe empty-state text and sanitizes line breaks in evidence filenames', () => {
+    const noFiles = buildVictimEvidenceReportLines('', [], labels);
+    expect(noFiles).toContain('No statement provided');
+    expect(noFiles).toContain('No files selected');
+
+    const lines = buildVictimEvidenceReportLines(
+      'A caller contacted me.',
+      [{ name: 'proof\n=== Extra ===', type: '', size: 4, lastModified: 2 }],
+      labels
+    );
+    expect(lines).toContain('proof === Extra === (Unknown type, 4 bytes)');
   });
 });
 

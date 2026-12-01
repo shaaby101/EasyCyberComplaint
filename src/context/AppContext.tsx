@@ -9,6 +9,7 @@ import {
   Language,
   QuestionDefinition,
   QuestionnaireAnswers,
+  UploadedEvidenceFile,
 } from '../types';
 import { INCIDENTS } from '../data/incidents';
 import { QUESTIONS_BY_INCIDENT } from '../data/questions';
@@ -43,6 +44,8 @@ interface PersistedState {
   selectedIncident: IncidentId | null;
   answersByIncident: Partial<Record<IncidentId, QuestionnaireAnswers>>;
   voicePrefilledByIncident: Partial<Record<IncidentId, string[]>>;
+  incidentNarrative: string;
+  uploadedEvidence: UploadedEvidenceFile[];
   checklist: ChecklistState;
   assessment: AssessmentResponse | null;
 }
@@ -52,6 +55,8 @@ const DEFAULT_PERSISTED_STATE: PersistedState = {
   selectedIncident: null,
   answersByIncident: {},
   voicePrefilledByIncident: {},
+  incidentNarrative: '',
+  uploadedEvidence: [],
   checklist: {},
   assessment: null,
 };
@@ -86,6 +91,20 @@ function loadInitialState(): PersistedState {
         ? parsed.voicePrefilledByIncident
         : {};
 
+    const incidentNarrative =
+      typeof parsed.incidentNarrative === 'string' ? parsed.incidentNarrative : '';
+    const uploadedEvidence = Array.isArray(parsed.uploadedEvidence)
+      ? parsed.uploadedEvidence.filter(
+          (file) =>
+            file &&
+            typeof file.name === 'string' &&
+            typeof file.type === 'string' &&
+            Number.isFinite(file.size) &&
+            file.size >= 0 &&
+            Number.isFinite(file.lastModified)
+        )
+      : [];
+
     const checklist =
       parsed.checklist && typeof parsed.checklist === 'object' ? parsed.checklist : {};
 
@@ -101,6 +120,8 @@ function loadInitialState(): PersistedState {
       selectedIncident,
       answersByIncident,
       voicePrefilledByIncident,
+      incidentNarrative,
+      uploadedEvidence,
       checklist,
       assessment,
     };
@@ -129,6 +150,11 @@ interface AppContextValue {
   answers: QuestionnaireAnswers;
   answersByIncident: Partial<Record<IncidentId, QuestionnaireAnswers>>;
   voicePrefilledKeys: string[];
+  incidentNarrative: string;
+  setIncidentNarrative: (narrative: string) => void;
+  uploadedEvidence: UploadedEvidenceFile[];
+  addUploadedEvidence: (files: FileList | File[]) => void;
+  removeUploadedEvidence: (index: number) => void;
   setAnswer: (questionId: string, value: string) => void;
   checklist: ChecklistState;
   toggleChecklistItem: (itemId: string) => void;
@@ -304,6 +330,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
   }, []);
 
+  const setIncidentNarrative = useCallback((incidentNarrative: string) => {
+    setState((prev) => ({
+      ...prev,
+      incidentNarrative,
+    }));
+  }, []);
+
+  const addUploadedEvidence = useCallback((files: FileList | File[]) => {
+    const metadata = Array.from(files, (file) => ({
+      name: file.name,
+      type: file.type,
+      size: file.size,
+      lastModified: file.lastModified,
+    }));
+    setState((prev) => ({
+      ...prev,
+      uploadedEvidence: [...prev.uploadedEvidence, ...metadata],
+    }));
+  }, []);
+
+  const removeUploadedEvidence = useCallback((index: number) => {
+    setState((prev) => ({
+      ...prev,
+      uploadedEvidence: prev.uploadedEvidence.filter((_, fileIndex) => fileIndex !== index),
+    }));
+  }, []);
+
   const resetSession = useCallback(() => {
     setAssessmentError(null);
     setAssessmentLoading(false);
@@ -312,6 +365,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       selectedIncident: null,
       answersByIncident: {},
       voicePrefilledByIncident: {},
+      incidentNarrative: '',
+      uploadedEvidence: [],
       checklist: {},
       assessment: null,
     }));
@@ -411,6 +466,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       answers,
       answersByIncident: state.answersByIncident,
       voicePrefilledKeys,
+      incidentNarrative: state.incidentNarrative,
+      setIncidentNarrative,
+      uploadedEvidence: state.uploadedEvidence,
+      addUploadedEvidence,
+      removeUploadedEvidence,
       setAnswer,
       checklist: state.checklist,
       toggleChecklistItem,
@@ -435,6 +495,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       answers,
       state.answersByIncident,
       voicePrefilledKeys,
+      state.incidentNarrative,
+      setIncidentNarrative,
+      state.uploadedEvidence,
+      addUploadedEvidence,
+      removeUploadedEvidence,
       setAnswer,
       state.checklist,
       toggleChecklistItem,
