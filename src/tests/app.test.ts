@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { INCIDENTS } from '../data/incidents';
 import { QUESTIONS_BY_INCIDENT } from '../data/questions';
 import { EVIDENCE_ITEMS } from '../data/evidenceItems';
@@ -217,6 +217,15 @@ describe('Victim and evidence report sections', () => {
 describe('Backend API client & offline fallback handling', () => {
   it('resolves default API base URL cleanly', () => {
     expect(getApiBaseUrl()).toBe('http://localhost:5000/api');
+  });
+
+  it('uses the same-origin API path in production by default', () => {
+    vi.stubEnv('PROD', true);
+    try {
+      expect(getApiBaseUrl()).toBe('/api');
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('throws clear ApiError when backend is unavailable for assessment or voice intake', async () => {

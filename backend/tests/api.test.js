@@ -107,6 +107,16 @@ describe('SAHAYA Backend HTTP API', () => {
     });
   });
 
+  it('allows same-origin requests when deployed behind a Vercel URL', async () => {
+    const res = await fetch(`${baseUrl}/api/health`, {
+      headers: {
+        Origin: `https://${new URL(baseUrl).host}`,
+        'x-forwarded-proto': 'https',
+      },
+    });
+    assert.equal(res.status, 200);
+  });
+
   it('GET /api/languages returns English, Kannada, and Hindi', async () => {
     const res = await fetch(`${baseUrl}/api/languages`);
     assert.equal(res.status, 200);

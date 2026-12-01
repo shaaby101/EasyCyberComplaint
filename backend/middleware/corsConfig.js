@@ -12,7 +12,7 @@ export function createCorsMiddleware() {
     allowedOrigins.push('http://127.0.0.1:5173');
   }
 
-  return cors({
+  const corsMiddleware = cors({
     origin(origin, callback) {
       // Allow non-browser clients (curl, server-to-server, tests) without Origin header
       if (!origin) {
@@ -31,4 +31,16 @@ export function createCorsMiddleware() {
     credentials: false,
     maxAge: 600,
   });
+
+  return (req, res, next) => {
+    const origin = req.get('origin');
+    const forwardedProtocol = req.get('x-forwarded-proto')?.split(',')[0].trim();
+    const requestOrigin = `${forwardedProtocol || req.protocol}://${req.get('host')}`;
+
+    if (origin && origin === requestOrigin) {
+      return next();
+    }
+
+    return corsMiddleware(req, res, next);
+  };
 }

@@ -3,6 +3,12 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "workspaces": [
+    "backend"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "description": "SAHAYA — Your First Response to Cybercrime (Frontend Demo)",
   "scripts": {
     "dev": "vite",

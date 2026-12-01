@@ -15,7 +15,7 @@ export function getApiBaseUrl(): string {
   if (typeof configured === 'string' && configured.trim().length > 0) {
     return configured.trim().replace(/\/+$/, '');
   }
-  return DEFAULT_API_BASE_URL;
+  return import.meta.env.PROD ? '/api' : DEFAULT_API_BASE_URL;
 }
 
 export class ApiError extends Error {
